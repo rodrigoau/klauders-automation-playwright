@@ -1,0 +1,43 @@
+name: Regression Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:          # para lanzarlo a mano desde la pestaña Actions
+    inputs:
+      tag:
+        description: 'Tag a ejecutar'
+        required: false
+        default: '@regression'
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Instalar navegadores
+        run: npx playwright install --with-deps
+
+      - name: Ejecutar tests con tag
+        run: npx playwright test --grep "${{ github.event.inputs.tag || '@regression' }}"
+
+      - name: Subir reporte
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
